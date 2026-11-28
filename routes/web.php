@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -20,6 +21,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
+
+    Route::resource('users', UserController::class)->middleware('can:manage-users');
 
     // Route sementara biar link navigasi di app.blade.php nggak error sebelum fitur teman digabung
     Route::get('/books', fn () => 'Halaman Books (dikerjakan Teman 1)')->name('books.index');
