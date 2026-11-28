@@ -32,5 +32,4 @@ Route::middleware('auth')->group(function () {
     Route::get('/books', fn () => 'Halaman Books (dikerjakan Teman 1)')->name('books.index');
     Route::get('/categories', fn () => 'Halaman Categories (dikerjakan Teman 1)')->name('categories.index');
     Route::get('/members', fn () => 'Halaman Members (dikerjakan Teman 1)')->name('members.index');
-    Route::get('/borrowings', fn () => 'Halaman Borrowings (dikerjakan Teman 2)')->name('borrowings.index');
 });
