@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\CategoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,12 +27,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/borrowings', [BorrowingController::class, 'store'])->name('borrowings.store');
     Route::get('/borrowings/{borrowing}', [BorrowingController::class, 'show'])->name('borrowings.show');
     Route::patch('/borrowings/{borrowing}/return', [BorrowingController::class, 'returnBook'])->name('borrowings.return');
-    
 
     Route::resource('users', UserController::class)->middleware('can:manage-users');
 
-    // Route sementara biar link navigasi di app.blade.php nggak error sebelum fitur teman digabung
+    Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+
+    Route::middleware('can:admin-only')->group(function () {
+        Route::resource('categories', CategoryController::class)->except(['index', 'show']);
+    });
+
     Route::get('/books', fn () => 'Halaman Books (dikerjakan Teman 1)')->name('books.index');
-    Route::get('/categories', fn () => 'Halaman Categories (dikerjakan Teman 1)')->name('categories.index');
     Route::get('/members', fn () => 'Halaman Members (dikerjakan Teman 1)')->name('members.index');
 });
