@@ -2,12 +2,42 @@
 @section('title', 'Dashboard - Sistem Informasi Perpustakaan')
 
 @section('content')
+@php
+    // Fallback otomatis jika $chartData belum dikirim dari controller/route
+    if (!isset($chartData)) {
+        $borrowedByBook = \App\Models\BorrowingDetail::join('borrowings', 'borrowing_details.borrowing_id', '=', 'borrowings.id')
+            ->where('borrowings.status', '!=', 'returned')
+            ->selectRaw('borrowing_details.book_id, SUM(borrowing_details.quantity) as total_borrowed')
+            ->groupBy('borrowing_details.book_id')
+            ->pluck('total_borrowed', 'book_id');
+
+        $allCategories = \App\Models\Category::with('books')->get();
+        $chartData = [
+            'all' => ['label' => 'Semua Kategori', 'borrowed' => 0, 'available' => 0],
+            'categories' => [],
+        ];
+
+        foreach ($allCategories as $cat) {
+            $borrowed = 0;
+            $available = 0;
+            foreach ($cat->books as $book) {
+                $borrowed += (int) ($borrowedByBook[$book->id] ?? 0);
+                $available += (int) $book->stock;
+            }
+            $chartData['all']['borrowed'] += $borrowed;
+            $chartData['all']['available'] += $available;
+            $chartData['categories'][$cat->id] = [
+                'label' => $cat->name,
+                'borrowed' => $borrowed,
+                'available' => $available,
+            ];
+        }
+    }
+@endphp
+
 <style>
     .dash-container {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-        background-color: #f4f6f9;
-        padding: 24px;
-        border-radius: 8px;
         color: #1e293b;
     }
 
@@ -35,7 +65,7 @@
 
     .btn-primary-dark {
         display: inline-block;
-        background-color: #1e3a5f;
+        background-color: #1B365D;
         color: #ffffff;
         text-decoration: none;
         padding: 10px 16px;
@@ -46,7 +76,7 @@
     }
 
     .btn-primary-dark:hover {
-        background-color: #152b47;
+        background-color: #132744;
     }
 
     .stat-grid {
@@ -78,7 +108,7 @@
         text-align: left;
     }
 
-    .stat-card.navy   { border-left-color: #1e3a5f; }
+    .stat-card.navy   { border-left-color: #1B365D; }
     .stat-card.blue   { border-left-color: #3b82f6; }
     .stat-card.green  { border-left-color: #10b981; }
     .stat-card.purple { border-left-color: #8b5cf6; }
@@ -110,18 +140,22 @@
         color: #94a3b8;
     }
 
+    /* Card Umum (Chart & Tabel) */
     .table-card {
         background-color: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         overflow: hidden;
+        margin-bottom: 24px;
     }
 
     .table-card-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
         padding: 16px 20px;
         border-bottom: 1px solid #e2e8f0;
     }
@@ -133,6 +167,12 @@
         color: #0f172a;
     }
 
+    .table-card-subtitle {
+        margin: 3px 0 0 0;
+        font-size: 12px;
+        color: #64748b;
+    }
+
     .table-card-link {
         font-size: 13px;
         font-weight: 600;
@@ -142,6 +182,103 @@
 
     .table-card-link:hover {
         text-decoration: underline;
+    }
+
+    /* Filter Controls Pie Chart */
+    .chart-controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .chart-select {
+        padding: 7px 12px;
+        border-radius: 6px;
+        border: 1px solid #cbd5e1;
+        font-size: 13px;
+        color: #1e293b;
+        background-color: #f8fafc;
+        cursor: pointer;
+        outline: none;
+    }
+
+    .chart-select:focus {
+        border-color: #1B365D;
+    }
+
+    .chart-body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 36px;
+        padding: 24px 20px;
+    }
+
+    .chart-canvas-wrap {
+        width: 280px;
+        height: 280px;
+        position: relative;
+    }
+
+    .chart-empty-notice {
+        display: none;
+        position: absolute;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 13px;
+        padding: 20px;
+        background-color: #f8fafc;
+        border-radius: 50%;
+        border: 1px dashed #cbd5e1;
+    }
+
+    .chart-summary-box {
+        min-width: 260px;
+        max-width: 340px;
+        flex: 1;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 18px 20px;
+    }
+
+    .summary-heading {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        font-size: 13.5px;
+    }
+
+    .dot-amber {
+        color: #f59e0b;
+        font-weight: 700;
+        margin-right: 4px;
+    }
+
+    .dot-green {
+        color: #10b981;
+        font-weight: 700;
+        margin-right: 4px;
+    }
+
+    .summary-divider {
+        border: 0;
+        border-top: 1px solid #e2e8f0;
+        margin: 12px 0;
     }
 
     .dash-table-wrap {
@@ -265,8 +402,62 @@
         </div>
     </div>
 
-    {{-- Tabel 5 Transaksi Peminjaman Terbaru --}}
+    {{-- Interactive Pie Chart Sirkulasi & Kategori Buku --}}
     <div class="table-card">
+        <div class="table-card-header">
+            <div>
+                <h3 class="table-card-title">Statistik Sirkulasi & Kategori Buku</h3>
+                <p class="table-card-subtitle">Filter berdasarkan kategori atau ubah mode untuk melihat buku yang dipinjam dan tersedia.</p>
+            </div>
+
+            <div class="chart-controls">
+                <select id="chartModeFilter" class="chart-select">
+                    <option value="status">Mode: Dipinjam vs Tidak Dipinjam</option>
+                    <option value="category">Mode: Sebaran Buku per Kategori</option>
+                </select>
+
+                <select id="categoryFilter" class="chart-select">
+                    <option value="all">Semua Kategori</option>
+                    @foreach ($chartData['categories'] as $catId => $catInfo)
+                        <option value="{{ $catId }}">{{ $catInfo['label'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <div class="chart-body">
+            <div class="chart-canvas-wrap">
+                <canvas id="bookPieChart"></canvas>
+                <div id="emptyChartNotice" class="chart-empty-notice">
+                    Belum ada data stok atau peminjaman buku pada kategori ini.
+                </div>
+            </div>
+
+            <div class="chart-summary-box">
+                <div class="summary-heading" id="summaryTitle">Ringkasan: Semua Kategori</div>
+
+                <div class="summary-row">
+                    <span><span class="dot-amber">●</span> Sedang Dipinjam</span>
+                    <strong id="summaryBorrowed">0 buku</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span><span class="dot-green">●</span> Tidak Dipinjam (Tersedia)</span>
+                    <strong id="summaryAvailable">0 buku</strong>
+                </div>
+
+                <hr class="summary-divider">
+
+                <div class="summary-row" style="margin-bottom: 0;">
+                    <span style="font-weight: 600; color: #334155;">Total Eksemplar</span>
+                    <strong id="summaryTotal" style="color: #1B365D; font-size: 15px;">0 buku</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Tabel 5 Transaksi Peminjaman Terbaru --}}
+    <div class="table-card" style="margin-bottom: 0;">
         <div class="table-card-header">
             <h3 class="table-card-title">5 Transaksi Peminjaman Terbaru</h3>
             <a href="{{ Route::has('borrowings.index') ? route('borrowings.index') : url('/borrowings') }}" class="table-card-link">
@@ -315,4 +506,93 @@
         </div>
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const rawChartData = @json($chartData);
+    const ctx = document.getElementById('bookPieChart').getContext('2d');
+    const modeFilter = document.getElementById('chartModeFilter');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const emptyNotice = document.getElementById('emptyChartNotice');
+
+    const categoryColors = ['#1B365D', '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#64748b'];
+
+    const pieChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: ['Sedang Dipinjam', 'Tidak Dipinjam (Tersedia)'],
+            datasets: [{
+                data: [0, 0],
+                backgroundColor: ['#f59e0b', '#10b981'],
+                borderColor: '#ffffff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12,
+                        padding: 14,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const val = context.raw || 0;
+                            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                            return ` ${context.label}: ${val} buku (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    function updateChart() {
+        const mode = modeFilter.value;
+        const selectedCat = categoryFilter.value;
+        const target = selectedCat === 'all' ? rawChartData.all : rawChartData.categories[selectedCat];
+
+        document.getElementById('summaryTitle').textContent = 'Ringkasan: ' + target.label;
+        document.getElementById('summaryBorrowed').textContent = target.borrowed + ' buku';
+        document.getElementById('summaryAvailable').textContent = target.available + ' buku';
+        document.getElementById('summaryTotal').textContent = (target.borrowed + target.available) + ' buku';
+
+        if (mode === 'status') {
+            categoryFilter.disabled = false;
+            const total = target.borrowed + target.available;
+            emptyNotice.style.display = total === 0 ? 'flex' : 'none';
+
+            pieChart.data.labels = ['Sedang Dipinjam', 'Tidak Dipinjam (Tersedia)'];
+            pieChart.data.datasets[0].data = [target.borrowed, target.available];
+            pieChart.data.datasets[0].backgroundColor = ['#f59e0b', '#10b981'];
+        } else {
+            categoryFilter.value = 'all';
+            categoryFilter.disabled = true;
+
+            const catEntries = Object.values(rawChartData.categories);
+            const labels = catEntries.map(c => `${c.label} (Pinjam: ${c.borrowed}, Tersedia: ${c.available})`);
+            const totals = catEntries.map(c => c.borrowed + c.available);
+            const grandTotal = totals.reduce((a, b) => a + b, 0);
+
+            emptyNotice.style.display = grandTotal === 0 ? 'flex' : 'none';
+
+            pieChart.data.labels = labels;
+            pieChart.data.datasets[0].data = totals;
+            pieChart.data.datasets[0].backgroundColor = catEntries.map((_, i) => categoryColors[i % categoryColors.length]);
+        }
+
+        pieChart.update();
+    }
+
+    modeFilter.addEventListener('change', updateChart);
+    categoryFilter.addEventListener('change', updateChart);
+    updateChart();
+</script>
 @endsection
