@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\BorrowingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\BookController;
 use App\Http\Controllers\CategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,6 @@ Route::middleware('auth')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['index', 'show']);
     });
 
-    Route::get('/books', fn () => 'Halaman Books (dikerjakan Teman 1)')->name('books.index');
+    Route::resource('books', BookController::class);
     Route::get('/members', fn () => 'Halaman Members (dikerjakan Teman 1)')->name('members.index');
 });
